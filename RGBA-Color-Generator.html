@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RGBA Color Generator — Save, Edit & Copy</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:#0b1120;
+    --panel:rgba(255,255,255,.045);
+    --border:rgba(255,255,255,.10);
+    --text:#e2e8f0;
+    --muted:#94a3b8;
+    --accent:#6366f1;
+
+    --checker:
+      linear-gradient(45deg,#cbd5e1 25%,transparent 25%),
+      linear-gradient(-45deg,#cbd5e1 25%,transparent 25%),
+      linear-gradient(45deg,transparent 75%,#cbd5e1 75%),
+      linear-gradient(-45deg,transparent 75%,#cbd5e1 75%);
+  }
+
+  html{ color-scheme: dark; }
+  *{ box-sizing:border-box; }
+
+  body{
+    min-height:100vh;
+    margin:0;
+    color:var(--text);
+    font-family:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(900px 500px at 10% -10%, rgba(99,102,241,.28), transparent 60%),
+      radial-gradient(800px 500px at 100% 0%, rgba(168,85,247,.20), transparent 55%),
+      var(--bg);
+  }
+
+  .app-title{
+    font-size:clamp(1.6rem, 4vw, 2.4rem);
+    font-weight:800;
+    letter-spacing:-.5px;
+    background:linear-gradient(135deg,#a5b4fc,#c4b5fd 45%,#f0abfc);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    margin-bottom:.4rem;
+  }
+  .app-sub{ color:var(--muted); font-size:.95rem; }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:1.25rem;
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    box-shadow:0 20px 50px -25px rgba(0,0,0,.9);
+  }
+
+  .preview-box{
+    position:relative;
+    width:100%;
+    aspect-ratio:16 / 10;
+    border-radius:16px;
+    overflow:hidden;
+    border:1px solid var(--border);
+  }
+  .checker{
+    background-color:#f8fafc;
+    background-image:var(--checker);
+    background-size:20px 20px;
+    background-position:0 0, 0 10px, 10px -10px, -10px 0;
+    background-repeat:repeat;
+  }
+  .preview{
+    position:absolute;
+    inset:0;
+    background-color:#ffffff;
+    transition:background-color .06s linear;
+  }
+
+  .output{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:.75rem;
+    background:#0f172a;
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:.7rem .9rem;
+  }
+  .output-label{
+    font-size:.68rem;
+    font-weight:700;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:.15rem;
+  }
+  .output-value{
+    font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size:1.12rem;
+    font-weight:700;
+    letter-spacing:.06em;
+    color:#f1f5f9;
+    white-space:nowrap;
+    overflow:auto;
+  }
+
+  .btn-copy{
+    display:inline-flex;
+    align-items:center;
+    gap:.45rem;
+    border:none;
+    border-radius:11px;
+    padding:.55rem 1rem;
+    font-weight:700;
+    font-size:.9rem;
+    color:#fff;
+    background:linear-gradient(135deg,#6366f1,#8b5cf6);
+    box-shadow:0 10px 22px -8px rgba(99,102,241,.95);
+    transition:transform .15s ease, box-shadow .15s ease;
+    white-space:nowrap;
+  }
+  .btn-copy:hover{ transform:translateY(-1px); box-shadow:0 14px 26px -8px rgba(99,102,241,1); }
+  .btn-copy:active{ transform:translateY(0) scale(.97); }
+
+  .mini{
+    display:flex;
+    align-items:center;
+    gap:.6rem;
+    background:rgba(255,255,255,.035);
+    border:1px solid var(--border);
+    border-radius:11px;
+    padding:.45rem .7rem;
+    font-size:.85rem;
+  }
+  .mini > span{
+    font-size:.66rem;
+    font-weight:800;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--muted);
+    width:40px;
+    flex:0 0 auto;
+  }
+  .mini code{
+    flex:1;
+    color:#c7d2fe;
+    font-size:.85rem;
+    white-space:nowrap;
+    overflow:auto;
+  }
+  .btn-mini-copy{
+    background:rgba(255,255,255,.07);
+    border:1px solid var(--border);
+    color:var(--text);
+    border-radius:8px;
+    width:30px; height:30px;
+    line-height:1;
+    font-size:.95rem;
+    display:inline-flex; align-items:center; justify-content:center;
+    transition:background .15s ease;
+    flex:0 0 auto;
+  }
+  .btn-mini-copy:hover{ background:rgba(99,102,241,.45); }
+
+  /* ============================================================
+     MODE TOGGLE (RGBA | CMYK)
+     ============================================================ */
+  .mode-toggle{
+    display:flex;
+    background:#0f172a;
+    border:1px solid var(--border);
+    border-radius:11px;
+    padding:4px;
+    margin-bottom:1.15rem;
+    gap:4px;
+  }
+  .mode-toggle button{
+    flex:1;
+    border:none;
+    background:transparent;
+    color:var(--muted);
+    font-weight:700;
+    font-size:.82rem;
+    letter-spacing:.08em;
+    padding:.55rem .4rem;
+    border-radius:8px;
+    transition:color .15s ease, background .15s ease, box-shadow .15s ease;
+    cursor:pointer;
+  }
+  .mode-toggle button:hover:not(.active){
+    color:var(--text);
+    background:rgba(255,255,255,.04);
+  }
+  .mode-toggle button.active{
+    background:linear-gradient(135deg,#6366f1,#8b5cf6);
+    color:#fff;
+    box-shadow:0 4px 12px -4px rgba(99,102,241,.9);
+  }
+
+  .channel{ margin-bottom:1.15rem; }
+  .channel:last-of-type{ margin-bottom:0; }
+
+  .channel-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:.75rem;
+    margin-bottom:.55rem;
+  }
+  .channel-label{
+    display:flex;
+    align-items:center;
+    gap:.55rem;
+    margin:0;
+    font-weight:600;
+    font-size:.95rem;
+    cursor:pointer;
+  }
+  .channel-max{ color:var(--muted); font-size:.75rem; font-weight:400; }
+
+  .tag{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:27px; height:27px;
+    border-radius:9px;
+    font-size:.78rem;
+    font-weight:800;
+    color:#fff;
+    flex:0 0 auto;
+  }
+  .tag-r{ background:#ef4444; }
+  .tag-g{ background:#22c55e; }
+  .tag-b{ background:#3b82f6; }
+  .tag-a{ background:linear-gradient(135deg,#a855f7,#6366f1); }
+  .tag-c{ background:#06b6d4; }
+  .tag-m{ background:#ec4899; }
+  .tag-y{ background:#eab308; color:#1e293b; }
+  .tag-k{ background:#475569; }
+
+  .num-input{
+    width:88px;
+    text-align:center;
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+    color:var(--text);
+    background:#0f172a;
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:.35rem .5rem;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .num-input:focus{
+    outline:none;
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(99,102,241,.28);
+    background:#0f172a;
+    color:var(--text);
+  }
+
+  .form-range{
+    -webkit-appearance:none;
+    appearance:none;
+    display:block;
+    width:100%;
+    height:14px;
+    padding:0;
+    border-radius:999px;
+    background:var(--grad, #334155);
+    outline:none;
+    cursor:pointer;
+  }
+  .form-range:focus{ box-shadow:none; }
+  .form-range:focus-visible{ box-shadow:0 0 0 4px rgba(99,102,241,.4); }
+
+  .form-range::-webkit-slider-runnable-track{
+    height:14px;
+    border-radius:999px;
+    background:transparent;
+  }
+  .form-range::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    appearance:none;
+    width:24px; height:24px;
+    margin-top:-5px;
+    border-radius:50%;
+    background:#fff;
+    border:3px solid #0b1120;
+    box-shadow:0 2px 10px rgba(0,0,0,.55);
+    transition:transform .12s ease;
+  }
+  .form-range:active::-webkit-slider-thumb{ transform:scale(1.12); }
+
+  .form-range::-moz-range-track{
+    height:14px;
+    border-radius:999px;
+    background:transparent;
+  }
+  .form-range::-moz-range-thumb{
+    width:24px; height:24px;
+    border-radius:50%;
+    background:#fff;
+    border:3px solid #0b1120;
+    box-shadow:0 2px 10px rgba(0,0,0,.55);
+  }
+
+  .alpha-range{
+    background-image:var(--grad), var(--checker);
+    background-size:100% 100%, 10px 10px, 10px 10px, 10px 10px, 10px 10px;
+    background-position:0 0, 0 0, 0 5px, 5px -5px, -5px 0;
+    background-repeat:no-repeat, repeat, repeat, repeat, repeat;
+  }
+
+  .btn-ghost{
+    background:rgba(255,255,255,.05);
+    border:1px solid var(--border);
+    color:var(--text);
+    border-radius:11px;
+    padding:.55rem .9rem;
+    font-weight:600;
+    font-size:.9rem;
+    transition:background .15s ease, transform .15s ease;
+  }
+  .btn-ghost:hover{ background:rgba(255,255,255,.11); color:#fff; }
+  .btn-ghost:active{ transform:scale(.98); }
+
+  .btn-io{
+    padding:.42rem .8rem;
+    font-size:.8rem;
+    display:inline-flex;
+    align-items:center;
+    gap:.35rem;
+    white-space:nowrap;
+  }
+  .btn-io:hover{ border-color:rgba(99,102,241,.85); }
+
+  /* ============================================================
+     QUICK SET
+     ============================================================ */
+  .quick-set{
+    background:linear-gradient(135deg, rgba(99,102,241,.10), rgba(168,85,247,.06));
+    border:1px solid rgba(99,102,241,.30);
+    border-radius:14px;
+    padding:.85rem 1rem 1rem;
+    margin-bottom:1.15rem;
+  }
+  .quick-set-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:.75rem;
+    margin-bottom:.7rem;
+  }
+  .quick-set-title{
+    font-size:.7rem;
+    font-weight:800;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:#c7d2fe;
+  }
+  .quick-set-hint{
+    font-size:.7rem;
+    color:var(--muted);
+  }
+
+  .quick-set-row{
+    display:flex;
+    align-items:center;
+    gap:.6rem;
+    margin-bottom:.45rem;
+  }
+  .quick-set-row:last-child{ margin-bottom:0; }
+
+  .quick-tag{
+    font-size:.62rem;
+    font-weight:800;
+    letter-spacing:.12em;
+    color:var(--muted);
+    width:46px;
+    flex:0 0 auto;
+    text-align:right;
+    line-height:1;
+    margin:0;
+  }
+
+  .quick-input{
+    flex:1;
+    min-width:0;
+    background:#0f172a;
+    border:1px solid var(--border);
+    border-radius:9px;
+    color:var(--text);
+    font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size:.85rem;
+    padding:.45rem .7rem;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .quick-input::placeholder{ color:#475569; font-family:"Inter", sans-serif; }
+  .quick-input:focus{
+    outline:none;
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(99,102,241,.25);
+  }
+  .quick-input.invalid{
+    border-color:rgba(239,68,68,.9);
+    box-shadow:0 0 0 3px rgba(239,68,68,.18);
+  }
+
+  /* ---------- Edit banner ---------- */
+  .edit-banner{
+    display:none;
+    align-items:center;
+    justify-content:space-between;
+    gap:.75rem;
+    padding:.6rem .9rem;
+    margin-bottom:1rem;
+    border-radius:12px;
+    background:linear-gradient(135deg, rgba(16,185,129,.18), rgba(99,102,241,.15));
+    border:1px solid rgba(16,185,129,.5);
+    font-size:.88rem;
+    animation:bannerIn .2s ease both;
+  }
+  @keyframes bannerIn{
+    from{ opacity:0; transform:translateY(-4px); }
+    to{ opacity:1; transform:none; }
+  }
+  .edit-banner .banner-text{
+    display:flex; align-items:center; gap:.5rem;
+    min-width:0;
+  }
+  .edit-banner .edit-name{
+    font-weight:800;
+    color:#a7f3d0;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    max-width:220px;
+  }
+  .btn-cancel-edit{
+    background:rgba(255,255,255,.06);
+    border:1px solid var(--border);
+    color:var(--text);
+    border-radius:8px;
+    padding:.3rem .75rem;
+    font-size:.78rem;
+    font-weight:700;
+    transition:background .15s ease, color .15s ease;
+    flex:0 0 auto;
+  }
+  .btn-cancel-edit:hover{ background:rgba(239,68,68,.45); color:#fff; }
+
+  /* ---------- Save row ---------- */
+  .save-row{ display:flex; gap:.6rem; }
+
+  .save-name-input-top{
+    flex:1;
+    min-width:0;
+    background:#0f172a;
+    border:1px solid var(--border);
+    border-radius:11px;
+    color:var(--text);
+    font-size:.92rem;
+    padding:.55rem .85rem;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .save-name-input-top::placeholder{ color:#64748b; }
+  .save-name-input-top:focus{
+    outline:none;
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(99,102,241,.28);
+  }
+
+  .save-desc-input{
+    width:100%;
+    background:#0f172a;
+    border:1px solid var(--border);
+    border-radius:11px;
+    color:var(--text);
+    font-size:.88rem;
+    font-family:inherit;
+    padding:.55rem .85rem;
+    resize:vertical;
+    min-height:44px;
+    max-height:140px;
+    line-height:1.5;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .save-desc-input::placeholder{ color:#64748b; }
+  .save-desc-input:focus{
+    outline:none;
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(99,102,241,.28);
+  }
+
+  .btn-save{
+    display:inline-flex;
+    align-items:center;
+    gap:.45rem;
+    border:none;
+    border-radius:11px;
+    padding:.55rem 1.05rem;
+    font-weight:700;
+    font-size:.9rem;
+    color:#fff;
+    background:linear-gradient(135deg,#10b981,#059669);
+    box-shadow:0 10px 22px -8px rgba(16,185,129,.9);
+    transition:transform .15s ease, box-shadow .15s ease;
+    white-space:nowrap;
+    flex:0 0 auto;
+  }
+  .btn-save:hover{ transform:translateY(-1px); box-shadow:0 14px 26px -8px rgba(16,185,129,1); }
+  .btn-save:active{ transform:translateY(0) scale(.97); }
+  .btn-save.updating{
+    background:linear-gradient(135deg,#6366f1,#8b5cf6);
+    box-shadow:0 10px 22px -8px rgba(99,102,241,.95);
+  }
+
+  /* ---------- Saved section ---------- */
+  .section-title{
+    display:flex;
+    align-items:center;
+    gap:.6rem;
+    font-size:1.15rem;
+    font-weight:800;
+    margin:0;
+    letter-spacing:-.2px;
+  }
+  .count-badge{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-width:26px;
+    height:24px;
+    padding:0 .5rem;
+    border-radius:999px;
+    font-size:.78rem;
+    font-weight:800;
+    color:#c7d2fe;
+    background:rgba(99,102,241,.22);
+    border:1px solid rgba(99,102,241,.45);
+  }
+
+  .saved-scroll{
+    max-height:540px;
+    overflow-y:auto;
+    overflow-x:hidden;
+    padding:4px 8px 4px 4px;
+    scrollbar-width:thin;
+    scrollbar-color:rgba(99,102,241,.7) transparent;
+    scroll-behavior:smooth;
+  }
+  .saved-scroll::-webkit-scrollbar{ width:9px; }
+  .saved-scroll::-webkit-scrollbar-track{
+    background:rgba(255,255,255,.04);
+    border-radius:999px;
+  }
+  .saved-scroll::-webkit-scrollbar-thumb{
+    background:linear-gradient(180deg,#6366f1,#8b5cf6);
+    border-radius:999px;
+    border:2px solid transparent;
+    background-clip:padding-box;
+  }
+  .saved-scroll::-webkit-scrollbar-thumb:hover{
+    background:linear-gradient(180deg,#818cf8,#a78bfa);
+    background-clip:padding-box;
+  }
+
+  .saved-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(295px, 1fr));
+    gap:12px;
+    padding-bottom:6px;
+  }
+
+  .save-card{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    gap:9px;
+    padding:11px;
+    background:rgba(255,255,255,.04);
+    border:1px solid var(--border);
+    border-radius:14px;
+    cursor:pointer;
+    transition:transform .16s ease, border-color .16s ease, box-shadow .16s ease, background .16s ease;
+    animation:cardIn .25s ease both;
+  }
+  @keyframes cardIn{
+    from{ opacity:0; transform:translateY(6px) scale(.98); }
+    to{ opacity:1; transform:none; }
+  }
+  .save-card:hover{
+    transform:translateY(-2px);
+    background:rgba(255,255,255,.07);
+    border-color:rgba(99,102,241,.75);
+    box-shadow:0 14px 28px -16px rgba(99,102,241,1);
+  }
+  .save-card:active{ transform:translateY(0) scale(.985); }
+  .save-card.editing{
+    border-color:rgba(16,185,129,.85);
+    box-shadow:0 0 0 2px rgba(16,185,129,.28), 0 14px 28px -16px rgba(16,185,129,.9);
+    background:rgba(16,185,129,.06);
+  }
+  .save-card.editing::after{
+    content:"EDITING";
+    position:absolute;
+    top:-8px; right:10px;
+    font-size:.58rem;
+    font-weight:800;
+    letter-spacing:.12em;
+    padding:2px 7px;
+    border-radius:999px;
+    background:linear-gradient(135deg,#10b981,#059669);
+    color:#fff;
+    box-shadow:0 4px 10px -4px rgba(16,185,129,1);
+  }
+
+  .save-main{
+    display:flex;
+    align-items:flex-start;
+    gap:11px;
+  }
+
+  .save-swatch{
+    position:relative;
+    width:52px; height:52px;
+    flex:0 0 auto;
+    border-radius:11px;
+    overflow:hidden;
+    border:1px solid rgba(255,255,255,.16);
+    background-color:#f8fafc;
+    background-image:var(--checker);
+    background-size:12px 12px;
+    background-position:0 0, 0 6px, 6px -6px, -6px 0;
+    background-repeat:repeat;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);
+  }
+  .save-swatch > i{
+    position:absolute;
+    inset:0;
+    display:block;
+  }
+
+  .save-info{
+    flex:1;
+    min-width:0;
+  }
+  .save-name{
+    font-weight:700;
+    font-size:.9rem;
+    line-height:1.25;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    color:#f1f5f9;
+  }
+  .save-values{
+    font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size:.72rem;
+    letter-spacing:.02em;
+    color:var(--muted);
+    margin-top:3px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .save-chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:4px;
+    margin-top:7px;
+  }
+  .save-chips .chip{
+    font-size:.56rem;
+    font-weight:800;
+    letter-spacing:.08em;
+    padding:3px 7px;
+    border-radius:6px;
+    border:1px solid var(--border);
+    background:rgba(255,255,255,.05);
+    color:var(--muted);
+    line-height:1;
+    transition:background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .save-chips .chip:hover{
+    background:rgba(99,102,241,.55);
+    border-color:rgba(99,102,241,.9);
+    color:#fff;
+  }
+  .save-chips .chip:active{ transform:scale(.95); }
+
+  .save-actions{
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+    flex:0 0 auto;
+  }
+  .save-actions button{
+    width:28px; height:28px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:8px;
+    border:1px solid var(--border);
+    background:rgba(255,255,255,.05);
+    color:var(--muted);
+    font-size:.82rem;
+    line-height:1;
+    padding:0;
+    transition:background .15s ease, color .15s ease, transform .12s ease;
+  }
+  .save-actions button:hover{ color:#fff; transform:scale(1.06); }
+  .save-actions .edit:hover{ background:rgba(99,102,241,.55); }
+  .save-actions .del:hover{ background:rgba(239,68,68,.6); }
+
+  .save-desc{
+    font-size:.74rem;
+    line-height:1.5;
+    color:#cbd5e1;
+    padding-top:8px;
+    border-top:1px solid rgba(255,255,255,.07);
+    word-wrap:break-word;
+    overflow-wrap:break-word;
+    display:-webkit-box;
+    -webkit-line-clamp:3;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+  .save-desc.empty{
+    color:#64748b;
+    font-style:italic;
+  }
+
+  .empty-state{
+    text-align:center;
+    padding:2.4rem 1rem;
+    border:1.5px dashed rgba(255,255,255,.14);
+    border-radius:16px;
+    color:var(--muted);
+  }
+  .empty-state .emoji{
+    font-size:2rem;
+    display:block;
+    margin-bottom:.5rem;
+    opacity:.85;
+  }
+  .empty-state p{ margin:0; font-size:.92rem; line-height:1.6; }
+
+  .toast-msg{
+    position:fixed;
+    left:50%;
+    bottom:26px;
+    transform:translate(-50%, 24px);
+    background:linear-gradient(135deg,#10b981,#059669);
+    color:#fff;
+    font-weight:700;
+    font-size:.9rem;
+    padding:.7rem 1.25rem;
+    border-radius:999px;
+    box-shadow:0 16px 34px -12px rgba(16,185,129,.9);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease;
+    z-index:9999;
+    max-width:90vw;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .toast-msg.show{ opacity:1; transform:translate(-50%, 0); }
+</style>
+</head>
+<body>
+
+<div class="container py-4 py-lg-5" style="max-width:1100px;">
+
+  <header class="text-center mb-4 mb-lg-5">
+    <h1 class="app-title">RGBA Color Generator</h1>
+    <p class="app-sub mb-0">
+      RGBA · CMYK · CSS · HEX · HSL · HSV — live sliders, save, edit & copy
+    </p>
+  </header>
+
+  <div class="row g-4 align-items-start">
+
+    <!-- ================= Preview + Output ================= -->
+    <div class="col-lg-5">
+      <div class="panel">
+
+        <div class="preview-box checker">
+          <div class="preview" id="preview"></div>
+        </div>
+
+        <div class="output mt-3">
+          <div class="flex-grow-1 overflow-hidden">
+            <div class="output-label">RGBA Values</div>
+            <div class="output-value" id="outValues">255 255 255 255</div>
+          </div>
+          <button class="btn-copy" id="copyMain" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            Copy
+          </button>
+        </div>
+
+        <div class="mini mt-2">
+          <span>CMYK</span>
+          <code id="outCmyk">cmyk(0%, 0%, 0%, 0%)</code>
+          <button class="btn-mini-copy" data-copy-target="outCmyk" type="button" title="Copy CMYK">⧉</button>
+        </div>
+
+        <div class="mini mt-2">
+          <span>CSS</span>
+          <code id="outCss">rgba(255, 255, 255, 1)</code>
+          <button class="btn-mini-copy" data-copy-target="outCss" type="button" title="Copy CSS">⧉</button>
+        </div>
+
+        <div class="mini mt-2">
+          <span>HEX</span>
+          <code id="outHex">#FFFFFF</code>
+          <button class="btn-mini-copy" data-copy-target="outHex" type="button" title="Copy HEX">⧉</button>
+        </div>
+
+        <div class="mini mt-2">
+          <span>HSL</span>
+          <code id="outHsl">hsl(0, 0%, 100%)</code>
+          <button class="btn-mini-copy" data-copy-target="outHsl" type="button" title="Copy HSL">⧉</button>
+        </div>
+
+        <div class="mini mt-2">
+          <span>HSV</span>
+          <code id="outHsv">hsv(0, 0%, 100%)</code>
+          <button class="btn-mini-copy" data-copy-target="outHsv" type="button" title="Copy HSV">⧉</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ================= Controls ================= -->
+    <div class="col-lg-7">
+      <div class="panel" id="editorPanel">
+
+        <div class="edit-banner" id="editBanner">
+          <div class="banner-text">
+            <span>✏</span>
+            <span>Editing:</span>
+            <span class="edit-name" id="editName">—</span>
+          </div>
+          <button class="btn-cancel-edit" id="cancelEditBtn" type="button">Cancel</button>
+        </div>
+
+        <!-- ============ QUICK SET ============ -->
+        <div class="quick-set">
+          <div class="quick-set-head">
+            <span class="quick-set-title">Quick Set</span>
+            <span class="quick-set-hint">Type or paste — updates sliders live</span>
+          </div>
+
+          <div class="quick-set-row">
+            <label class="quick-tag" for="inputRgba">RGBA</label>
+            <input class="quick-input" id="inputRgba" type="text" spellcheck="false"
+                   autocomplete="off" placeholder="255 255 255 255" aria-label="RGBA input">
+          </div>
+
+          <div class="quick-set-row">
+            <label class="quick-tag" for="inputCmyk">CMYK</label>
+            <input class="quick-input" id="inputCmyk" type="text" spellcheck="false"
+                   autocomplete="off" placeholder="cmyk(0%, 0%, 0%, 0%)" aria-label="CMYK input">
+          </div>
+
+          <div class="quick-set-row">
+            <label class="quick-tag" for="inputCss">CSS</label>
+            <input class="quick-input" id="inputCss" type="text" spellcheck="false"
+                   autocomplete="off" placeholder="rgba(255, 255, 255, 1)" aria-label="CSS color input">
+          </div>
+
+          <div class="quick-set-row">
+            <label class="quick-tag" for="inputHex">HEX</label>
+            <input class="quick-input" id="inputHex" type="text" spellcheck="false"
+                   autocomplete="off" placeholder="#FFFFFF or #FFFFFFFF" aria-label="HEX input">
+          </div>
+
+          <div class="quick-set-row">
+            <label class="quick-tag" for="inputHsl">HSL</label>
+            <input class="quick-input" id="inputHsl" type="text" spellcheck="false"
+                   autocomplete="off" placeholder="hsl(0, 0%, 100%)" aria-label="HSL color input">
+          </div>
+
+          <div class="quick-set-row">
+            <label class="quick-tag" for="inputHsv">HSV</label>
+            <input class="quick-input" id="inputHsv" type="text" spellcheck="false"
+                   autocomplete="off" placeholder="hsv(0, 0%, 100%)" aria-label="HSV color input">
+          </div>
+        </div>
+
+        <!-- ============ MODE TOGGLE + CONTROLS ============ -->
+        <div class="mode-toggle" id="modeToggle" role="tablist" aria-label="Color model">
+          <button type="button" data-mode="rgba" class="active" role="tab" aria-selected="true">RGBA</button>
+          <button type="button" data-mode="cmyk" role="tab" aria-selected="false">CMYK</button>
+        </div>
+
+        <div id="rgbaControls"></div>
+        <div id="cmykControls" style="display:none;"></div>
+        <div id="alphaControl"></div>
+
+        <!-- Save / Update row -->
+        <div class="save-row mt-4">
+          <input class="save-name-input-top" id="saveName" type="text" maxlength="40"
+                 placeholder="Give the color a name (optional)" aria-label="Color name">
+          <button class="btn-save" id="saveBtn" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+              <polyline points="17 21 17 13 7 13 7 21"/>
+              <polyline points="7 3 7 8 15 8"/>
+            </svg>
+            <span id="saveBtnLabel">Save Color</span>
+          </button>
+        </div>
+
+        <div class="mt-2">
+          <textarea class="save-desc-input" id="saveDesc" maxlength="200" rows="2"
+                    placeholder="Add a description (optional) — e.g. “Primary brand color”"
+                    aria-label="Description"></textarea>
+        </div>
+
+        <div class="d-flex gap-2 mt-3">
+          <button class="btn-ghost flex-fill" id="randomBtn" type="button">🎲 Random</button>
+          <button class="btn-ghost flex-fill" id="resetBtn" type="button">↺ Reset</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ================= Saved Colors ================= -->
+  <section class="mt-4 mt-lg-5">
+    <div class="panel">
+
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <h2 class="section-title">
+          <span>💾 Saved Colors</span>
+          <span class="count-badge" id="savedCount">0</span>
+        </h2>
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn-ghost btn-io" id="exportBtn" type="button"
+                  title="Download all saved colors as a JSON file">⬇ Export JSON</button>
+          <button class="btn-ghost btn-io" id="importBtn" type="button"
+                  title="Import colors from a JSON file (existing colors are never replaced)">⬆ Import JSON</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+      </div>
+
+      <p class="text-secondary mb-3" style="font-size:.78rem;">
+        Card click → copies RGBA · Chips copy RGBA, CMYK, HEX, HSL, HSV · ✎ loads it into the editor ·
+        Import only <strong>adds new</strong> colors, it never replaces existing ones
+      </p>
+
+      <div class="saved-scroll" id="savedScroll">
+        <div class="saved-grid" id="savedGrid"></div>
+
+        <div class="empty-state" id="emptyState">
+          <span class="emoji">🎨</span>
+          <p>
+            No saved colors yet.<br>
+            Create a color above and press <strong>“Save Color”</strong>.
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</div>
+
+<div id="toast" class="toast-msg"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const MAX = 255;
+  const STORAGE_KEY = 'rgbaSavedColors';
+
+  /* state keeps both RGB and CMYK in sync at all times */
+  const state = { r: 255, g: 255, b: 255, a: 255, c: 0, m: 0, y: 0, k: 0 };
+
+  const RGBA_CHANNELS = [
+    { key: 'r', tag: 'R', label: 'Red' },
+    { key: 'g', tag: 'G', label: 'Green' },
+    { key: 'b', tag: 'B', label: 'Blue' }
+  ];
+
+  const CMYK_CHANNELS = [
+    { key: 'c', tag: 'C', label: 'Cyan' },
+    { key: 'm', tag: 'M', label: 'Magenta' },
+    { key: 'y', tag: 'Y', label: 'Yellow' },
+    { key: 'k', tag: 'K', label: 'Key (Black)' }
+  ];
+
+  const ALPHA_CHANNEL = { key: 'a', tag: 'A', label: 'Alpha (transparency)' };
+
+  const refs        = {};
+  const cmykRefs    = {};
+  const alphaRefs   = {};
+
+  const rgbaControlsEl = document.getElementById('rgbaControls');
+  const cmykControlsEl = document.getElementById('cmykControls');
+  const alphaControlEl = document.getElementById('alphaControl');
+  const modeToggle     = document.getElementById('modeToggle');
+
+  const previewEl   = document.getElementById('preview');
+  const outValues   = document.getElementById('outValues');
+  const outCss      = document.getElementById('outCss');
+  const outHex      = document.getElementById('outHex');
+  const outHsl      = document.getElementById('outHsl');
+  const outHsv      = document.getElementById('outHsv');
+  const outCmyk     = document.getElementById('outCmyk');
+  const toastEl     = document.getElementById('toast');
+
+  const saveNameEl   = document.getElementById('saveName');
+  const saveDescEl   = document.getElementById('saveDesc');
+  const saveBtn      = document.getElementById('saveBtn');
+  const saveBtnLabel = document.getElementById('saveBtnLabel');
+  const savedGrid    = document.getElementById('savedGrid');
+  const savedScroll  = document.getElementById('savedScroll');
+  const savedCount   = document.getElementById('savedCount');
+  const emptyState   = document.getElementById('emptyState');
+
+  const editBanner   = document.getElementById('editBanner');
+  const editNameEl   = document.getElementById('editName');
+  const cancelEditBtn= document.getElementById('cancelEditBtn');
+  const editorPanel  = document.getElementById('editorPanel');
+
+  const inputRgbaEl  = document.getElementById('inputRgba');
+  const inputCmykEl  = document.getElementById('inputCmyk');
+  const inputCssEl   = document.getElementById('inputCss');
+  const inputHexEl   = document.getElementById('inputHex');
+  const inputHslEl   = document.getElementById('inputHsl');
+  const inputHsvEl   = document.getElementById('inputHsv');
+
+  const exportBtn    = document.getElementById('exportBtn');
+  const importBtn    = document.getElementById('importBtn');
+  const importFileEl = document.getElementById('importFile');
+
+  /* ============================================================
+     1. Color math
+     ============================================================ */
+  function clamp(v) { return Math.min(MAX, Math.max(0, v)); }
+  function clamp100(v) { return Math.min(100, Math.max(0, v)); }
+  function normHue(h) { return ((h % 360) + 360) % 360; }
+
+  function toHex(r, g, b) {
+    return '#' + [r, g, b].map(function (n) {
+      return n.toString(16).padStart(2, '0');
+    }).join('').toUpperCase();
+  }
+
+  function hexOf(c) {
+    const base = toHex(c.r, c.g, c.b);
+    return c.a === MAX ? base : base + c.a.toString(16).padStart(2, '0').toUpperCase();
+  }
+
+  function valuesString(c) {
+    return c.r + ' ' + c.g + ' ' + c.b + ' ' + c.a;
+  }
+
+  function cssString(c) {
+    const a = Math.round((c.a / MAX) * 100) / 100;
+    return 'rgba(' + c.r + ', ' + c.g + ', ' + c.b + ', ' + a + ')';
+  }
+
+  /* RGB -> HSL */
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    let h = 0, s = 0;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h /= 6;
+    }
+    return { h: h * 360, s: s * 100, l: l * 100 };
+  }
+
+  function hslToRgb(h, s, l) {
+    h = normHue(h) / 360;
+    s = clamp100(s) / 100;
+    l = clamp100(l) / 100;
+    let r, g, b;
+    if (s === 0) {
+      r = g = b = l;
+    } else {
+      const hue2rgb = function (p, q, t) {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1/6) return p + (q - p) * 6 * t;
+        if (t < 1/2) return q;
+        if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+        return p;
+      };
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      r = hue2rgb(p, q, h + 1/3);
+      g = hue2rgb(p, q, h);
+      b = hue2rgb(p, q, h - 1/3);
+    }
+    return { r: Math.round(r * 255), g: Math.round(g * 255), b: Math.round(b * 255) };
+  }
+
+  /* RGB -> HSV */
+  function rgbToHsv(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const d = max - min;
+    let h = 0;
+    const s = max === 0 ? 0 : d / max;
+    const v = max;
+    if (max !== min) {
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h /= 6;
+    }
+    return { h: h * 360, s: s * 100, v: v * 100 };
+  }
+
+  function hsvToRgb(h, s, v) {
+    h = normHue(h) / 60;
+    s = clamp100(s) / 100;
+    v = clamp100(v) / 100;
+    const i = Math.floor(h);
+    const f = h - i;
+    const p = v * (1 - s);
+    const q = v * (1 - f * s);
+    const t = v * (1 - (1 - f) * s);
+    let r, g, b;
+    switch (i % 6) {
+      case 0: r = v; g = t; b = p; break;
+      case 1: r = q; g = v; b = p; break;
+      case 2: r = p; g = v; b = t; break;
+      case 3: r = p; g = q; b = v; break;
+      case 4: r = t; g = p; b = v; break;
+      case 5: r = v; g = p; b = q; break;
+    }
+    return { r: Math.round(r * 255), g: Math.round(g * 255), b: Math.round(b * 255) };
+  }
+
+  /* RGB <-> CMYK */
+  function rgbToCmyk(r, g, b) {
+    const rr = r / 255, gg = g / 255, bb = b / 255;
+    const k = 1 - Math.max(rr, gg, bb);
+    if (k >= 1) return { c: 0, m: 0, y: 0, k: 100 };
+    const c = (1 - rr - k) / (1 - k);
+    const m = (1 - gg - k) / (1 - k);
+    const y = (1 - bb - k) / (1 - k);
+    return {
+      c: Math.round(c * 100),
+      m: Math.round(m * 100),
+      y: Math.round(y * 100),
+      k: Math.round(k * 100)
+    };
+  }
+
+  function cmykToRgb(c, m, y, k) {
+    const kk = 1 - k / 100;
+    return {
+      r: Math.round(255 * (1 - c / 100) * kk),
+      g: Math.round(255 * (1 - m / 100) * kk),
+      b: Math.round(255 * (1 - y / 100) * kk)
+    };
+  }
+
+  /* Strings */
+  function hslString(c) {
+    const hsl = rgbToHsl(c.r, c.g, c.b);
+    const h = Math.round(hsl.h) % 360;
+    const s = Math.round(hsl.s);
+    const l = Math.round(hsl.l);
+    if (c.a === MAX) return 'hsl(' + h + ', ' + s + '%, ' + l + '%)';
+    const a = Math.round((c.a / MAX) * 100) / 100;
+    return 'hsla(' + h + ', ' + s + '%, ' + l + '%, ' + a + ')';
+  }
+
+  function hsvString(c) {
+    const hsv = rgbToHsv(c.r, c.g, c.b);
+    const h = Math.round(hsv.h) % 360;
+    const s = Math.round(hsv.s);
+    const v = Math.round(hsv.v);
+    if (c.a === MAX) return 'hsv(' + h + ', ' + s + '%, ' + v + '%)';
+    const a = Math.round((c.a / MAX) * 100) / 100;
+    return 'hsva(' + h + ', ' + s + '%, ' + v + '%, ' + a + '%)';
+  }
+
+  function cmykString(c) {
+    const cmyk = rgbToCmyk(c.r, c.g, c.b);
+    return 'cmyk(' + cmyk.c + '%, ' + cmyk.m + '%, ' + cmyk.y + '%, ' + cmyk.k + '%)';
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  /* ============================================================
+     2. Build sliders
+     ============================================================ */
+  function buildChannelRow(container, ch, min, max) {
+    const row = document.createElement('div');
+    row.className = 'channel';
+
+    row.innerHTML =
+      '<div class="channel-head">' +
+        '<label class="channel-label" for="range-' + ch.key + '">' +
+          '<span class="tag tag-' + ch.key + '">' + ch.tag + '</span>' +
+          '<span>' + ch.label + ' <span class="channel-max">(' + min + '–' + max + ')</span></span>' +
+        '</label>' +
+        '<input class="num-input" id="num-' + ch.key + '" type="number" ' +
+               'min="' + min + '" max="' + max + '" step="1" value="0" ' +
+               'inputmode="numeric" aria-label="' + ch.tag + ' value">' +
+      '</div>' +
+      '<input class="form-range' + (ch.key === 'a' ? ' alpha-range' : '') + '" ' +
+             'id="range-' + ch.key + '" type="range" min="' + min + '" max="' + max + '" step="1" ' +
+             'value="0" aria-label="' + ch.tag + ' slider">';
+
+    container.appendChild(row);
+
+    return {
+      range: row.querySelector('#range-' + ch.key),
+      num:   row.querySelector('#num-' + ch.key)
+    };
+  }
+
+  /* RGBA sliders */
+  RGBA_CHANNELS.forEach(function (ch) {
+    const els = buildChannelRow(rgbaControlsEl, ch, 0, 255);
+    refs[ch.key] = els;
+
+    els.range.addEventListener('input', function () {
+      setRgbaChannel(ch.key, els.range.value, 'range');
+    });
+    els.num.addEventListener('input', function () {
+      if (els.num.value.trim() === '') return;
+      setRgbaChannel(ch.key, els.num.value, 'num');
+    });
+    els.num.addEventListener('blur', function () { els.num.value = state[ch.key]; });
+    els.num.addEventListener('keydown', function (e) { if (e.key === 'Enter') els.num.blur(); });
+  });
+
+  /* CMYK sliders */
+  CMYK_CHANNELS.forEach(function (ch) {
+    const els = buildChannelRow(cmykControlsEl, ch, 0, 100);
+    cmykRefs[ch.key] = els;
+
+    els.range.addEventListener('input', function () {
+      setCmykChannel(ch.key, els.range.value, 'range');
+    });
+    els.num.addEventListener('input', function () {
+      if (els.num.value.trim() === '') return;
+      setCmykChannel(ch.key, els.num.value, 'num');
+    });
+    els.num.addEventListener('blur', function () { els.num.value = state[ch.key]; });
+    els.num.addEventListener('keydown', function (e) { if (e.key === 'Enter') els.num.blur(); });
+  });
+
+  /* Alpha slider (always visible) */
+  (function () {
+    const els = buildChannelRow(alphaControlEl, ALPHA_CHANNEL, 0, 255);
+    alphaRefs.range = els.range;
+    alphaRefs.num   = els.num;
+
+    els.range.addEventListener('input', function () {
+      setRgbaChannel('a', els.range.value, 'range');
+    });
+    els.num.addEventListener('input', function () {
+      if (els.num.value.trim() === '') return;
+      setRgbaChannel('a', els.num.value, 'num');
+    });
+    els.num.addEventListener('blur', function () { els.num.value = state.a; });
+    els.num.addEventListener('keydown', function (e) { if (e.key === 'Enter') els.num.blur(); });
+  })();
+
+  /* ============================================================
+     3. Mode toggle
+     ============================================================ */
+  let currentMode = 'rgba';
+
+  modeToggle.addEventListener('click', function (e) {
+    const btn = e.target.closest('button[data-mode]');
+    if (!btn) return;
+    const mode = btn.dataset.mode;
+    if (mode === currentMode) return;
+    currentMode = mode;
+
+    modeToggle.querySelectorAll('button').forEach(function (b) {
+      const active = b.dataset.mode === mode;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+
+    if (mode === 'rgba') {
+      rgbaControlsEl.style.display = '';
+      cmykControlsEl.style.display = 'none';
+    } else {
+      rgbaControlsEl.style.display = 'none';
+      cmykControlsEl.style.display = '';
+    }
+  });
+
+  /* ============================================================
+     4. Channel setters (keeps RGB and CMYK in sync)
+     ============================================================ */
+  function setRgbaChannel(key, raw, source) {
+    const v = parseInt(raw, 10);
+    if (Number.isNaN(v)) return;
+    state[key] = clamp(v);
+
+    if (key !== 'a') {
+      const cmyk = rgbToCmyk(state.r, state.g, state.b);
+      state.c = cmyk.c; state.m = cmyk.m; state.y = cmyk.y; state.k = cmyk.k;
+    }
+
+    /* update the slider that changed (respect the source) */
+    if (key === 'a') {
+      if (source !== 'range') alphaRefs.range.value = state.a;
+      if (source !== 'num')   alphaRefs.num.value   = state.a;
+    } else {
+      if (source !== 'range') refs[key].range.value = state[key];
+      if (source !== 'num')   refs[key].num.value   = state[key];
+    }
+
+    /* sync the other RGBA sliders */
+    RGBA_CHANNELS.forEach(function (ch) {
+      if (ch.key === key) return;
+      refs[ch.key].range.value = state[ch.key];
+      refs[ch.key].num.value   = state[ch.key];
+    });
+
+    /* sync CMYK sliders */
+    CMYK_CHANNELS.forEach(function (ch) {
+      cmykRefs[ch.key].range.value = state[ch.key];
+      cmykRefs[ch.key].num.value   = state[ch.key];
+    });
+
+    /* sync alpha */
+    if (key !== 'a') {
+      alphaRefs.range.value = state.a;
+      alphaRefs.num.value   = state.a;
+    }
+
+    render();
+  }
+
+  function setCmykChannel(key, raw, source) {
+    const v = parseInt(raw, 10);
+    if (Number.isNaN(v)) return;
+    state[key] = clamp100(v);
+
+    const rgb = cmykToRgb(state.c, state.m, state.y, state.k);
+    state.r = rgb.r; state.g = rgb.g; state.b = rgb.b;
+
+    /* update the slider that changed */
+    if (source !== 'range') cmykRefs[key].range.value = state[key];
+    if (source !== 'num')   cmykRefs[key].num.value   = state[key];
+
+    /* sync the other CMYK sliders */
+    CMYK_CHANNELS.forEach(function (ch) {
+      if (ch.key === key) return;
+      cmykRefs[ch.key].range.value = state[ch.key];
+      cmykRefs[ch.key].num.value   = state[ch.key];
+    });
+
+    /* sync all RGB sliders */
+    RGBA_CHANNELS.forEach(function (ch) {
+      refs[ch.key].range.value = state[ch.key];
+      refs[ch.key].num.value   = state[ch.key];
+    });
+
+    /* sync alpha */
+    alphaRefs.range.value = state.a;
+    alphaRefs.num.value   = state.a;
+
+    render();
+  }
+
+  function syncUI() {
+    RGBA_CHANNELS.forEach(function (ch) {
+      refs[ch.key].range.value = state[ch.key];
+      refs[ch.key].num.value   = state[ch.key];
+    });
+    CMYK_CHANNELS.forEach(function (ch) {
+      cmykRefs[ch.key].range.value = state[ch.key];
+      cmykRefs[ch.key].num.value   = state[ch.key];
+    });
+    alphaRefs.range.value = state.a;
+    alphaRefs.num.value   = state.a;
+  }
+
+  /* ============================================================
+     5. Render
+     ============================================================ */
+  function cmykSliderGradient(key, min, max) {
+    const lowRgb = cmykToRgb(
+      key === 'c' ? min : state.c,
+      key === 'm' ? min : state.m,
+      key === 'y' ? min : state.y,
+      key === 'k' ? min : state.k
+    );
+    const highRgb = cmykToRgb(
+      key === 'c' ? max : state.c,
+      key === 'm' ? max : state.m,
+      key === 'y' ? max : state.y,
+      key === 'k' ? max : state.k
+    );
+    return 'linear-gradient(to right, rgb(' + lowRgb.r + ',' + lowRgb.g + ',' + lowRgb.b + '), rgb(' +
+           highRgb.r + ',' + highRgb.g + ',' + highRgb.b + '))';
+  }
+
+  function render() {
+    const r = state.r, g = state.g, b = state.b, a = state.a;
+
+    previewEl.style.backgroundColor = 'rgba(' + r + ', ' + g + ', ' + b + ', ' + (a / MAX) + ')';
+    outValues.textContent = valuesString(state);
+    outCss.textContent    = cssString(state);
+    outHex.textContent    = hexOf(state);
+    outHsl.textContent    = hslString(state);
+    outHsv.textContent    = hsvString(state);
+    outCmyk.textContent   = cmykString(state);
+
+    refs.r.range.style.setProperty('--grad',
+      'linear-gradient(to right, rgb(0,' + g + ',' + b + '), rgb(255,' + g + ',' + b + '))');
+    refs.g.range.style.setProperty('--grad',
+      'linear-gradient(to right, rgb(' + r + ',0,' + b + '), rgb(' + r + ',255,' + b + '))');
+    refs.b.range.style.setProperty('--grad',
+      'linear-gradient(to right, rgb(' + r + ',' + g + ',0), rgb(' + r + ',' + g + ',255))');
+    alphaRefs.range.style.setProperty('--grad',
+      'linear-gradient(to right, rgba(' + r + ',' + g + ',' + b + ',0), rgba(' + r + ',' + g + ',' + b + ',1))');
+
+    CMYK_CHANNELS.forEach(function (ch) {
+      cmykRefs[ch.key].range.style.setProperty('--grad', cmykSliderGradient(ch.key, 0, 100));
+    });
+
+    syncQuickInputs();
+  }
+
+  /* ============================================================
+     6. Quick inputs
+     ============================================================ */
+  function syncQuickInputs() {
+    if (document.activeElement !== inputRgbaEl) inputRgbaEl.value = valuesString(state);
+    if (document.activeElement !== inputCmykEl) inputCmykEl.value = cmykString(state);
+    if (document.activeElement !== inputCssEl)  inputCssEl.value  = cssString(state);
+    if (document.activeElement !== inputHexEl)  inputHexEl.value  = hexOf(state);
+    if (document.activeElement !== inputHslEl)  inputHslEl.value  = hslString(state);
+    if (document.activeElement !== inputHsvEl)  inputHsvEl.value  = hsvString(state);
+  }
+
+  function applyParsed(p) {
+    if (!p) return false;
+    state.r = p.r; state.g = p.g; state.b = p.b; state.a = p.a;
+    const cmyk = rgbToCmyk(state.r, state.g, state.b);
+    state.c = cmyk.c; state.m = cmyk.m; state.y = cmyk.y; state.k = cmyk.k;
+    syncUI();
+    render();
+    return true;
+  }
+
+  function parseRgba(str) {
+    const nums = String(str).trim().match(/-?\d+(?:\.\d+)?/g);
+    if (!nums || nums.length < 3) return null;
+    const r = parseInt(nums[0], 10);
+    const g = parseInt(nums[1], 10);
+    const b = parseInt(nums[2], 10);
+    const a = nums.length >= 4 ? parseInt(nums[3], 10) : 255;
+    if ([r,g,b,a].some(n => Number.isNaN(n))) return null;
+    return { r: clamp(r), g: clamp(g), b: clamp(b), a: clamp(a) };
+  }
+
+  function parseCmyk(str) {
+    const nums = String(str).trim().match(/-?\d+(?:\.\d+)?/g);
+    if (!nums || nums.length < 4) return null;
+    const c = parseFloat(nums[0]);
+    const m = parseFloat(nums[1]);
+    const y = parseFloat(nums[2]);
+    const k = parseFloat(nums[3]);
+    if ([c, m, y, k].some(n => Number.isNaN(n))) return null;
+    const rgb = cmykToRgb(clamp100(c), clamp100(m), clamp100(y), clamp100(k));
+    return { r: rgb.r, g: rgb.g, b: rgb.b, a: state.a };
+  }
+
+  function parseCss(str) {
+    const s = String(str).trim();
+    if (!/^rgba?\s*\(/i.test(s)) return null;
+    const nums = s.match(/-?\d+(?:\.\d+)?/g);
+    if (!nums || nums.length < 3) return null;
+    const r = parseInt(nums[0], 10);
+    const g = parseInt(nums[1], 10);
+    const b = parseInt(nums[2], 10);
+    let a = nums.length >= 4 ? parseFloat(nums[3]) : 1;
+    if (a > 1) a = a / 255;
+    a = Math.round(a * 255);
+    return { r: clamp(r), g: clamp(g), b: clamp(b), a: clamp(a) };
+  }
+
+  function parseHex(str) {
+    let h = String(str).trim().replace(/^#/, '');
+    if (!/^[0-9a-fA-F]+$/.test(h)) return null;
+    if (h.length === 3 || h.length === 4) {
+      h = h.split('').map(function (c) { return c + c; }).join('');
+    }
+    if (h.length === 6) {
+      return {
+        r: parseInt(h.slice(0,2), 16),
+        g: parseInt(h.slice(2,4), 16),
+        b: parseInt(h.slice(4,6), 16),
+        a: 255
+      };
+    }
+    if (h.length === 8) {
+      return {
+        r: parseInt(h.slice(0,2), 16),
+        g: parseInt(h.slice(2,4), 16),
+        b: parseInt(h.slice(4,6), 16),
+        a: parseInt(h.slice(6,8), 16)
+      };
+    }
+    return null;
+  }
+
+  function parseHsl(str) {
+    const nums = String(str).trim().match(/-?\d+(?:\.\d+)?/g);
+    if (!nums || nums.length < 3) return null;
+    const h = parseFloat(nums[0]);
+    const sat = parseFloat(nums[1]);
+    const l = parseFloat(nums[2]);
+    if ([h, sat, l].some(n => Number.isNaN(n))) return null;
+    let a = nums.length >= 4 ? parseFloat(nums[3]) : 1;
+    if (Number.isNaN(a)) a = 1;
+    if (a > 1) a = a / 255;
+    const rgb = hslToRgb(h, sat, l);
+    return { r: rgb.r, g: rgb.g, b: rgb.b, a: clamp(Math.round(a * 255)) };
+  }
+
+  function parseHsv(str) {
+    const nums = String(str).trim().match(/-?\d+(?:\.\d+)?/g);
+    if (!nums || nums.length < 3) return null;
+    const h = parseFloat(nums[0]);
+    const sat = parseFloat(nums[1]);
+    const v = parseFloat(nums[2]);
+    if ([h, sat, v].some(n => Number.isNaN(n))) return null;
+    let a = nums.length >= 4 ? parseFloat(nums[3]) : 1;
+    if (Number.isNaN(a)) a = 1;
+    if (a > 1) a = a / 255;
+    const rgb = hsvToRgb(h, sat, v);
+    return { r: rgb.r, g: rgb.g, b: rgb.b, a: clamp(Math.round(a * 255)) };
+  }
+
+  function attachQuickInput(el, parser) {
+    el.addEventListener('input', function () {
+      const v = el.value.trim();
+      if (v === '') { el.classList.remove('invalid'); return; }
+      const parsed = parser(v);
+      if (parsed) {
+        el.classList.remove('invalid');
+        applyParsed(parsed);
+      } else {
+        el.classList.add('invalid');
+      }
+    });
+
+    el.addEventListener('blur', function () {
+      const parsed = parser(el.value);
+      el.classList.remove('invalid');
+      if (parsed) applyParsed(parsed);
+      syncQuickInputs();
+    });
+
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+    });
+  }
+
+  attachQuickInput(inputRgbaEl, parseRgba);
+  attachQuickInput(inputCmykEl, parseCmyk);
+  attachQuickInput(inputCssEl,  parseCss);
+  attachQuickInput(inputHexEl,  parseHex);
+  attachQuickInput(inputHslEl,  parseHsl);
+  attachQuickInput(inputHsvEl,  parseHsv);
+
+  /* ============================================================
+     7. Toast + copy
+     ============================================================ */
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2200);
+  }
+
+  async function copyText(text) {
+    let ok = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch (e) { ok = false; }
+
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-1000px;left:-1000px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+    }
+    showToast(ok ? '✓ Copied: ' + text : '✗ Could not copy');
+  }
+
+  document.getElementById('copyMain').addEventListener('click', function () {
+    copyText(outValues.textContent);
+  });
+  document.querySelectorAll('[data-copy-target]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const el = document.getElementById(btn.dataset.copyTarget);
+      copyText(el.textContent);
+    });
+  });
+
+  /* ============================================================
+     8. Storage
+     ============================================================ */
+  let saved = loadSaved();
+  let editingId = null;
+
+  function loadSaved() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(arr)) return [];
+      return arr
+        .filter(function (x) { return x && typeof x === 'object' && typeof x.name === 'string'; })
+        .map(function (x) {
+          x.description = (typeof x.description === 'string') ? x.description : '';
+          return x;
+        });
+    } catch (e) { return []; }
+  }
+
+  function persist() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch (e) {}
+  }
+
+  function genId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  /* ============================================================
+     9. Render saved cards
+     ============================================================ */
+  function renderSaved() {
+    savedGrid.innerHTML = '';
+    savedCount.textContent = saved.length;
+    emptyState.style.display = saved.length ? 'none' : 'block';
+
+    saved.forEach(function (item) {
+      const alpha = item.a / MAX;
+      const desc = (item.description || '').trim();
+      const hasDesc = desc.length > 0;
+
+      const card = document.createElement('div');
+      card.className = 'save-card' + (editingId === item.id ? ' editing' : '');
+      card.dataset.id = item.id;
+      card.title = 'Click to copy ' + valuesString(item);
+
+      card.innerHTML =
+        '<div class="save-main">' +
+          '<div class="save-swatch">' +
+            '<i style="background: rgba(' + item.r + ', ' + item.g + ', ' + item.b + ', ' + alpha + ')"></i>' +
+          '</div>' +
+          '<div class="save-info">' +
+            '<div class="save-name">' + escapeHtml(item.name) + '</div>' +
+            '<div class="save-values">' + valuesString(item) + '</div>' +
+            '<div class="save-chips">' +
+              '<button type="button" class="chip" data-format="rgba" title="Copy RGBA">RGBA</button>' +
+              '<button type="button" class="chip" data-format="cmyk" title="Copy CMYK">CMYK</button>' +
+              '<button type="button" class="chip" data-format="hex" title="Copy HEX">HEX</button>' +
+              '<button type="button" class="chip" data-format="hsl" title="Copy HSL">HSL</button>' +
+              '<button type="button" class="chip" data-format="hsv" title="Copy HSV">HSV</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="save-actions">' +
+            '<button type="button" class="edit" title="Edit color" aria-label="Edit">✎</button>' +
+            '<button type="button" class="del" title="Remove" aria-label="Remove">✕</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="save-desc' + (hasDesc ? '' : ' empty') + '" title="' +
+          (hasDesc ? escapeHtml(desc) : 'No Description') + '">' +
+          (hasDesc ? escapeHtml(desc) : 'No Description') +
+        '</div>';
+
+      card.addEventListener('click', function (e) {
+        if (e.target.closest('button') || e.target.closest('input')) return;
+        copyText(valuesString(item));
+      });
+
+      card.querySelectorAll('.chip').forEach(function (chip) {
+        chip.addEventListener('click', function (e) {
+          e.stopPropagation();
+          const fmt = chip.dataset.format;
+          if (fmt === 'hex')       copyText(hexOf(item));
+          else if (fmt === 'hsl')  copyText(hslString(item));
+          else if (fmt === 'hsv')  copyText(hsvString(item));
+          else if (fmt === 'cmyk') copyText(cmykString(item));
+          else                     copyText(valuesString(item));
+        });
+      });
+
+      card.querySelector('.edit').addEventListener('click', function (e) {
+        e.stopPropagation();
+        startEdit(item);
+      });
+
+      card.querySelector('.del').addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (editingId === item.id) exitEdit();
+        saved = saved.filter(function (s) { return s.id !== item.id; });
+        persist();
+        renderSaved();
+        showToast('🗑 Removed: ' + item.name);
+      });
+
+      savedGrid.appendChild(card);
+    });
+  }
+
+  /* ============================================================
+     10. JSON EXPORT / IMPORT
+     ============================================================ */
+  function exportJson() {
+    if (!saved.length) {
+      showToast('✗ No saved colors to export');
+      return;
+    }
+
+    const payload = {
+      app: 'rgba-color-generator',
+      version: 3,
+      exportedAt: new Date().toISOString(),
+      colors: saved.map(function (c) {
+        const cmyk = rgbToCmyk(c.r, c.g, c.b);
+        const hsl  = rgbToHsl(c.r, c.g, c.b);
+        const hsv  = rgbToHsv(c.r, c.g, c.b);
+        return {
+          id: c.id,
+          name: c.name,
+          description: c.description,
+          r: c.r, g: c.g, b: c.b, a: c.a,
+          cmyk: { c: cmyk.c, m: cmyk.m, y: cmyk.y, k: cmyk.k },
+          hsl:  { h: Math.round(hsl.h), s: Math.round(hsl.s), l: Math.round(hsl.l) },
+          hsv:  { h: Math.round(hsv.h), s: Math.round(hsv.s), v: Math.round(hsv.v) },
+          hex: hexOf(c),
+          createdAt: c.createdAt
+        };
+      })
+    };
+
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url  = URL.createObjectURL(blob);
+    const d    = new Date();
+    const stamp =
+      d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'rgba-colors-' + stamp + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    showToast('⬇ Exported ' + saved.length + ' color' + (saved.length === 1 ? '' : 's'));
+  }
+
+  function normalizeImported(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+
+    function chan(v) {
+      const n = parseFloat(v);
+      return Number.isNaN(n) ? null : clamp(Math.round(n));
+    }
+
+    let r = chan(raw.r);
+    let g = chan(raw.g);
+    let b = chan(raw.b);
+
+    /* Fallback 1: CMYK */
+    if (r === null || g === null || b === null) {
+      let cmyk = (raw.cmyk && typeof raw.cmyk === 'object') ? raw.cmyk : null;
+      if (!cmyk && raw.c !== undefined && raw.k !== undefined) {
+        cmyk = { c: raw.c, m: raw.m, y: raw.y, k: raw.k };
+      }
+      if (cmyk) {
+        const cc = parseFloat(cmyk.c);
+        const mm = parseFloat(cmyk.m);
+        const yy = parseFloat(cmyk.y);
+        const kk = parseFloat(cmyk.k);
+        if (![cc, mm, yy, kk].some(n => Number.isNaN(n))) {
+          const rgb = cmykToRgb(clamp100(cc), clamp100(mm), clamp100(yy), clamp100(kk));
+          r = rgb.r; g = rgb.g; b = rgb.b;
+        }
+      }
+    }
+
+    /* Fallback 2: HSL */
+    if (r === null || g === null || b === null) {
+      let hsl = (raw.hsl && typeof raw.hsl === 'object') ? raw.hsl : null;
+      if (!hsl && raw.h !== undefined && raw.l !== undefined) {
+        hsl = { h: raw.h, s: raw.s, l: raw.l };
+      }
+      if (hsl) {
+        const hh = parseFloat(hsl.h);
+        const ss = parseFloat(hsl.s);
+        const ll = parseFloat(hsl.l);
+        if (![hh, ss, ll].some(n => Number.isNaN(n))) {
+          const rgb = hslToRgb(hh, ss, ll);
+          r = rgb.r; g = rgb.g; b = rgb.b;
+        }
+      }
+    }
+
+    /* Fallback 3: HSV */
+    if (r === null || g === null || b === null) {
+      let hsv = (raw.hsv && typeof raw.hsv === 'object') ? raw.hsv : null;
+      if (!hsv && raw.h !== undefined && raw.v !== undefined) {
+        hsv = { h: raw.h, s: raw.s, v: raw.v };
+      }
+      if (hsv) {
+        const hh = parseFloat(hsv.h);
+        const ss = parseFloat(hsv.s);
+        const vv = parseFloat(hsv.v);
+        if (![hh, ss, vv].some(n => Number.isNaN(n))) {
+          const rgb = hsvToRgb(hh, ss, vv);
+          r = rgb.r; g = rgb.g; b = rgb.b;
+        }
+      }
+    }
+
+    if (r === null || g === null || b === null) return null;
+
+    let a = chan(raw.a);
+    if (a === null) a = MAX;
+
+    const name = (typeof raw.name === 'string' && raw.name.trim())
+      ? raw.name.trim().slice(0, 40)
+      : ('Color ' + toHex(r, g, b));
+
+    const description = (typeof raw.description === 'string')
+      ? raw.description.slice(0, 200)
+      : '';
+
+    const id = (typeof raw.id === 'string' && raw.id.trim()) ? raw.id.trim() : genId();
+    const createdAt = (typeof raw.createdAt === 'number') ? raw.createdAt : Date.now();
+
+    return { id: id, name: name, description: description,
+             r: r, g: g, b: b, a: a, createdAt: createdAt };
+  }
+
+  function dupKey(c) {
+    return c.name.toLowerCase() + '|' + c.r + ',' + c.g + ',' + c.b + ',' + c.a;
+  }
+
+  function importJson(text) {
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      showToast('✗ Invalid JSON file');
+      return;
+    }
+
+    let list = null;
+    if (Array.isArray(data)) {
+      list = data;
+    } else if (data && typeof data === 'object' && Array.isArray(data.colors)) {
+      list = data.colors;
+    }
+
+    if (!list) {
+      showToast('✗ No color list found in file');
+      return;
+    }
+
+    const usedIds  = new Set(saved.map(function (s) { return s.id; }));
+    const usedKeys = new Set(saved.map(dupKey));
+
+    const newOnes = [];
+    let added = 0, skipped = 0, invalid = 0;
+
+    list.forEach(function (raw) {
+      const c = normalizeImported(raw);
+      if (!c) { invalid++; return; }
+
+      const k = dupKey(c);
+      if (usedIds.has(c.id) || usedKeys.has(k)) {
+        skipped++;
+        return;
+      }
+
+      if (usedIds.has(c.id)) c.id = genId();
+
+      usedIds.add(c.id);
+      usedKeys.add(k);
+      newOnes.push(c);
+      added++;
+    });
+
+    if (added > 0) {
+      saved = newOnes.concat(saved);
+      persist();
+      renderSaved();
+      savedScroll.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    let msg = '⬆ Added ' + added + ' · skipped ' + skipped + ' existing';
+    if (invalid > 0) msg += ' · ' + invalid + ' invalid';
+    showToast(msg);
+  }
+
+  exportBtn.addEventListener('click', exportJson);
+
+  importBtn.addEventListener('click', function () {
+    importFileEl.value = '';
+    importFileEl.click();
+  });
+
+  importFileEl.addEventListener('change', function () {
+    const file = importFileEl.files && importFileEl.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function () {
+      importJson(String(reader.result || ''));
+      importFileEl.value = '';
+    };
+    reader.onerror = function () {
+      showToast('✗ Could not read file');
+      importFileEl.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  /* ============================================================
+     11. Edit mode
+     ============================================================ */
+  function startEdit(item) {
+    state.r = item.r; state.g = item.g; state.b = item.b; state.a = item.a;
+    const cmyk = rgbToCmyk(state.r, state.g, state.b);
+    state.c = cmyk.c; state.m = cmyk.m; state.y = cmyk.y; state.k = cmyk.k;
+    syncUI();
+    render();
+
+    editingId = item.id;
+    editNameEl.textContent = item.name;
+    editBanner.style.display = 'flex';
+
+    saveNameEl.value = item.name;
+    saveDescEl.value = item.description || '';
+    saveBtnLabel.textContent = 'Update Color';
+    saveBtn.classList.add('updating');
+
+    renderSaved();
+
+    editorPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(function () { saveNameEl.focus(); }, 250);
+
+    showToast('✏ Editing: ' + item.name);
+  }
+
+  function exitEdit() {
+    editingId = null;
+    editBanner.style.display = 'none';
+    editNameEl.textContent = '—';
+    saveNameEl.value = '';
+    saveDescEl.value = '';
+    saveBtnLabel.textContent = 'Save Color';
+    saveBtn.classList.remove('updating');
+    renderSaved();
+  }
+
+  cancelEditBtn.addEventListener('click', exitEdit);
+
+  /* ============================================================
+     12. Save / Update
+     ============================================================ */
+  function handleSave() {
+    const typedName = saveNameEl.value.trim().slice(0, 40);
+    const typedDesc = saveDescEl.value.trim().slice(0, 200);
+
+    if (editingId) {
+      const item = saved.find(function (s) { return s.id === editingId; });
+      if (!item) { exitEdit(); return; }
+
+      item.name = typedName || item.name;
+      item.description = typedDesc;
+      item.r = state.r; item.g = state.g; item.b = state.b; item.a = state.a;
+      persist();
+
+      const updatedName = item.name;
+      exitEdit();
+      showToast('✓ Updated: ' + updatedName);
+      return;
+    }
+
+    const name = typedName || ('Color ' + toHex(state.r, state.g, state.b));
+    saved.unshift({
+      id: genId(),
+      name: name,
+      description: typedDesc,
+      r: state.r, g: state.g, b: state.b, a: state.a,
+      createdAt: Date.now()
+    });
+    persist();
+    saveNameEl.value = '';
+    saveDescEl.value = '';
+    renderSaved();
+    savedScroll.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('✓ Saved: ' + name);
+  }
+
+  saveBtn.addEventListener('click', handleSave);
+  saveNameEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); handleSave(); }
+  });
+  saveDescEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      handleSave();
+    }
+  });
+
+  /* ============================================================
+     13. Random / Reset
+     ============================================================ */
+  function rand255() { return Math.floor(Math.random() * 256); }
+
+  document.getElementById('randomBtn').addEventListener('click', function () {
+    state.r = rand255(); state.g = rand255(); state.b = rand255(); state.a = MAX;
+    const cmyk = rgbToCmyk(state.r, state.g, state.b);
+    state.c = cmyk.c; state.m = cmyk.m; state.y = cmyk.y; state.k = cmyk.k;
+    syncUI(); render();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    state.r = state.g = state.b = state.a = MAX;
+    state.c = state.m = state.y = state.k = 0;
+    syncUI(); render();
+  });
+
+  /* ============================================================
+     14. Init
+     ============================================================ */
+  syncUI();
+  render();
+  renderSaved();
+})();
+</script>
+</body>
+</html>
